@@ -1,6 +1,6 @@
 # Project Notes: Caries Severity Classification (DC1000)
 
-*Personal progress log. Last updated: November 2026.*
+
 
 ## In simple words
 
