@@ -1,0 +1,9 @@
+*.zip
+*.pth
+venv/
+DC1000_dataset/
+multi_size_crops/crops_*/
+nnUNet_raw/
+nnUNet_preprocessed/
+nnUNet_results/
+__pycache__/
