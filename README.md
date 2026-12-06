@@ -1,6 +1,6 @@
 # Caries Severity Grading on Panoramic Dental X-Rays (DC1000)
 
-This repository contains the code, experimental logs, and evaluation pipelines for automated dental caries depth classification (`shallow`, `middle`, `deep`) on panoramic radiographs. Thesis project under the supervision of **Dr. Balázs Harangi**.
+This repository contains the code, experimental logs, and evaluation pipelines for automated dental caries depth classification (`shallow`, `middle`, `deep`) on panoramic radiographs.
 
 ## Overview & Research Question
 
@@ -66,12 +66,17 @@ To evaluate the impact of input resolution on 4-channel ResNet50 performance acr
 
 ## Quickstart
 
-```bash
-# 1. Generate multi-class severity annotations from segmentation masks
-python scripts/generate_labels.py
+    # 1. Generate multi-class severity annotations from segmentation masks
+    python scripts/generate_labels.py
 
-# 2. Train 4-channel ResNet50 at optimal 224px resolution
-python scripts/train_multiscale.py --data_dir multi_size_crops --img_size 224
+    # 2. Train 4-channel ResNet50 at optimal 224px resolution
+    python scripts/train_multiscale.py --data_dir multi_size_crops --img_size 224
 
-# 3. Evaluate all trained resolutions (160px, 224px, 256px)
-python scripts/evaluate_multiscale.py
+    # 3. Evaluate all trained resolutions (160px, 224px, 256px)
+    python scripts/evaluate_multiscale.py
+
+## Next Steps
+
+1. **Stage 1 Segmentation (`nnU-Net`):** Train `nnU-Net` on the large DC1000 training split via the Komondor HPC cluster to generate automated lesion outlines.
+2. **End-to-End Pipeline Evaluation:** Compare Stage 2 classification performance across three conditions: *no outline* vs. *nnU-Net predicted outline* vs. *doctor-drawn outline*.
+3. **External Validation:** Evaluate generalization on external panoramic dental datasets (**DENTEX** and **MD-OPG**).
