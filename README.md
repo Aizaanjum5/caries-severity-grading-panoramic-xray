@@ -1,6 +1,6 @@
 # Caries Severity Grading on Panoramic Dental X-Rays (DC1000)
 
-This repository contains the code, experimental logs, and evaluation pipelines for automated dental caries depth classification (`shallow`, `middle`, `deep`) on panoramic radiographs.
+This repository contains the code, experimental logs, and evaluation pipelines for automated dental caries depth classification (`shallow`, `middle`, `deep`) on panoramic radiographs. Thesis project under the supervision of **Dr. Balázs Harangi**.
 
 ## Overview & Research Question
 
@@ -28,8 +28,8 @@ Dental caries severity grading requires both localizing lesions on large panoram
 
 ## Stage 2 Experiments & Results
 
-### 1. Initial Seed Evaluation (Test Set Macro-F1)
-All classification models are evaluated on the held-out test set of 622 lesions using **Macro-F1** averaged across 3 random seeds (`0, 1, 2`).
+### 1. Initial Seed Evaluation (Test Set Macro-F1 at `160px`)
+All initial classification models were evaluated on the held-out test set of 622 lesions using **Macro-F1** averaged across 3 random seeds (`0, 1, 2`).
 
 | Model / Experiment | Input Modality | Test Macro-F1 (Mean ± Std) | Notes |
 | :--- | :--- | :---: | :--- |
@@ -50,11 +50,19 @@ To evaluate the impact of input resolution on 4-channel ResNet50 performance acr
 | **224px** *(Best)* | **89.75%** | **0.6760** | **0.9264** | **0.8589** | **0.9186** |
 | **256px** | 89.12% | 0.6697 | 0.8959 | 0.8469 | 0.9362 |
 
+### 3. 3-Seed Modality Comparison at Optimal `224px` Resolution (Komondor HPC)
+Controlled comparison across 3 random seeds (`0, 1, 2`) on the 20% stratified evaluation split (478 samples, 4 severity classes) at `224 × 224 px` using ResNet50 (`AdamW`, `lr=1e-4`, Cosine Annealing, 20 epochs):
+
+| Model Configuration | Input Modality | Accuracy (Mean ± Std) | Macro-F1 (Mean ± Std) |
+| :--- | :--- | :---: | :---: |
+| **Image-Only Baseline (`rgb_only`)** | 224 px X-ray crop (3-ch) | `52.48% ± 1.03%` | `0.3948 ± 0.0061` |
+| **Image + Mask (`rgb_mask`)** | 224 px crop + segmentation mask (4-ch) | **`90.50% ± 0.52%`** | **`0.7137 ± 0.0444`** |
+
 ## Key Takeaways
 
-1. **Spatial Context Drives the Gain:** Neither extracted geometric shape descriptors (`0.691`) nor raw binary mask pixels (`0.694`) outperform the image-only baseline (`0.717`). Combining the X-ray tissue with the spatial boundary (`0.793`) confirms that the model uses the mask to attend to relevant anatomical boundaries rather than relying purely on a size/shape shortcut.
+1. **Spatial Context Drives the Gain:** Neither extracted geometric shape descriptors (`0.691`) nor raw binary mask pixels (`0.694`) outperform the image-only baseline (`0.717`) at `160px`. Combining the X-ray tissue with the spatial boundary (`0.793`) confirms that the model uses the mask to attend to relevant anatomical boundaries rather than relying purely on a size/shape shortcut.
 2. **Task Ambiguity vs. Overfitting:** Adding dropout and label smoothing (`0.719`) yielded negligible change over the baseline (`0.717`), indicating that performance is bounded by class boundary ambiguity (particularly in the `Middle` class) rather than severe overfitting.
-3. **Multi-Scale Resolution Impact:** Increasing crop resolution to `224px` provides the optimal balance of surrounding anatomical context, boosting overall accuracy to **89.75%**.
+3. **Multi-Scale Resolution & 3-Seed Validation (`224px`):** Increasing crop resolution to `224px` provides the optimal balance of surrounding anatomical context. Across 3 random seeds at `224px`, adding the segmentation mask boosts accuracy by **+38.02 percentage points** (`52.48%` to `90.50%`) and Macro-F1 by **+0.3189** (`0.3948` to `0.7137`), motivating automated Stage 1 mask prediction via `nnU-Net`.
 
 ## Repository Structure & Scripts
 
@@ -62,6 +70,8 @@ To evaluate the impact of input resolution on 4-channel ResNet50 performance acr
 * **`scripts/generate_labels.py`** — Scans binary segmentation masks to compute lesion pixel areas and assigns true multi-class severity labels (`multi_size_crops/dataset_annotations.csv`).
 * **`scripts/train_multiscale.py`** — Trains modified 4-channel ResNet50 models at a specified crop resolution (`--img_size`).
 * **`scripts/evaluate_multiscale.py`** — Evaluates trained checkpoints, generating overall accuracy, macro F1, class-wise metrics, and confusion matrices.
+* **`scripts/benchmark_224_3seeds.py`** — Runs 3-seed (`0, 1, 2`) controlled comparisons between 3-channel RGB-only and 4-channel Image + Mask ResNet50 models at `224px`.
+* **`slurm/run_224_3seeds.sbatch`** — Slurm GPU batch script for executing the 3-seed `224px` benchmark on Komondor HPC.
 * **`RESULTS.md`** — Standalone benchmark table of multi-scale ablation metrics.
 
 ## Quickstart
@@ -74,6 +84,9 @@ To evaluate the impact of input resolution on 4-channel ResNet50 performance acr
 
     # 3. Evaluate all trained resolutions (160px, 224px, 256px)
     python scripts/evaluate_multiscale.py
+
+    # 4. Run 3-seed 224px RGB-only vs. 4-channel benchmark via Slurm
+    sbatch slurm/run_224_3seeds.sbatch
 
 ## Next Steps
 
