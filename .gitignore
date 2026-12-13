@@ -1,9 +1,22 @@
-*.zip
-*.pth
-venv/
+# Datasets & generated crops
 DC1000_dataset/
-multi_size_crops/crops_*/
-nnUNet_raw/
-nnUNet_preprocessed/
-nnUNet_results/
+multi_size_crops/
+outputs/pred_crops_*/
+
+# Model weights & checkpoints
+models/*.pth
+*.pth
+*.pt
+*.pkl
+
+# Virtual environments & caches
+venv/
+nnunet_venv/
 __pycache__/
+*.pyc
+.cache/
+
+# Slurm logs & temp files
+logs/
+*.out
+*.err

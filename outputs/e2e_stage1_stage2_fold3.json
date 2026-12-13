@@ -1,0 +1,28 @@
+{
+  "fold": 3,
+  "train_samples": 1911,
+  "val_samples": 478,
+  "checkpoint": "/project/home/pr_caaa/pr_caries_d_scratch/stage2_models/resnet50_caries_rgb_mask_f3_224px.pth",
+  "rgb_plus_gt_mask": {
+    "accuracy": 0.8849372384937239,
+    "macro_f1": 0.790338376746538,
+    "per_class_f1": [
+      0.5,
+      0.9180327868852459,
+      0.8359133126934984,
+      0.9074074074074074
+    ],
+    "num_samples": 478
+  },
+  "rgb_plus_pred_mask": {
+    "accuracy": 0.7133891213389121,
+    "macro_f1": 0.5372329607244026,
+    "per_class_f1": [
+      0.0,
+      0.7402985074626866,
+      0.5916398713826366,
+      0.8169934640522876
+    ],
+    "num_samples": 478
+  }
+}

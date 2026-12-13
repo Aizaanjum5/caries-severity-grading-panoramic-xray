@@ -1,0 +1,22 @@
+\begin{table}[htbp]
+  \centering
+  \caption{Five-fold cross-validation results across Stage~1 (\texttt{nnUNet v2} 2D segmentation on \texttt{Dataset001\_DentalCaries}) and Stage~2 (downstream ResNet-50 classification using predicted masks vs.\ ground-truth masks). Values are reported as mean $\pm$ standard deviation across folds~0--4.}
+  \label{tab:five_fold_stage1_stage2}
+  \begin{tabular}{llcc}
+    \toprule
+    \textbf{Stage / Input Setting} & \textbf{Evaluation Metric} & \textbf{5-Fold Mean $\pm$ Std} & \textbf{Fold Range (Min--Max)} \\
+    \midrule
+    \multicolumn{4}{l}{\textit{Stage 1: Segmentation (\texttt{nnUNet v2}, 2D)}} \\
+    \texttt{nnUNet v2} (2D) & Foreground Dice & $0.6048 \pm 0.0083$ & $0.5957$--$0.6163$ \\
+    \texttt{nnUNet v2} (2D) & Foreground IoU  & $0.4965 \pm 0.0083$ & $0.4872$--$0.5089$ \\
+    \midrule
+    \multicolumn{4}{l}{\textit{Stage 2: End-to-End Classification (ResNet-50, 224\,px)}} \\
+    \texttt{rgb + pred\_mask} & Accuracy & $0.7254 \pm 0.0173$ & $0.7086$--$0.7531$ \\
+    \texttt{rgb + pred\_mask} & Macro-F1 & $0.5594 \pm 0.0487$ & $0.5270$--$0.6454$ \\
+    \midrule
+    \multicolumn{4}{l}{\textit{Stage 2: Oracle Upper Bound (ResNet-50, 224\,px)}} \\
+    \texttt{rgb + gt\_mask}   & Accuracy & $0.8736 \pm 0.0279$ & $0.8407$--$0.9121$ \\
+    \texttt{rgb + gt\_mask}   & Macro-F1 & $0.7895 \pm 0.0520$ & $0.7120$--$0.8568$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
