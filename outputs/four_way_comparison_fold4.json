@@ -1,0 +1,79 @@
+{
+  "split_mode": "pred_crops_fold_split:pred_crops_224_fold4",
+  "pred_crops_dir": "/home/pr_caaa/DentalCarriesAgent/outputs/pred_crops_224_fold4",
+  "num_pred_crops_matched": 477,
+  "train_samples": 1912,
+  "val_samples": 477,
+  "weight_power": 0.5,
+  "epochs": 5,
+  "configs": {
+    "rgb_only": {
+      "accuracy": 0.36477987421383645,
+      "macro_f1": 0.23921010425020045,
+      "per_class_f1": [
+        0.0,
+        0.3017241379310345,
+        0.46511627906976744,
+        0.19
+      ],
+      "pred_counts": {
+        "0": 2,
+        "1": 71,
+        "2": 364,
+        "3": 40
+      },
+      "num_samples": 477
+    },
+    "mask_only": {
+      "accuracy": 0.8574423480083857,
+      "macro_f1": 0.821138960966292,
+      "per_class_f1": [
+        0.7272727272727273,
+        0.9056603773584906,
+        0.758364312267658,
+        0.8932584269662921
+      ],
+      "pred_counts": {
+        "0": 7,
+        "1": 157,
+        "2": 117,
+        "3": 196
+      },
+      "num_samples": 477
+    },
+    "rgb_plus_gt_mask": {
+      "accuracy": 0.8364779874213837,
+      "macro_f1": 0.7516396050467683,
+      "per_class_f1": [
+        0.5,
+        0.8668941979522184,
+        0.7482993197278912,
+        0.8913649025069638
+      ],
+      "pred_counts": {
+        "0": 4,
+        "1": 132,
+        "2": 142,
+        "3": 199
+      },
+      "num_samples": 477
+    },
+    "rgb_plus_pred_mask": {
+      "accuracy": 0.649895178197065,
+      "macro_f1": 0.5162730224594789,
+      "per_class_f1": [
+        0.05714285714285714,
+        0.6726726726726727,
+        0.5140845070422535,
+        0.8211920529801324
+      ],
+      "pred_counts": {
+        "0": 31,
+        "1": 172,
+        "2": 132,
+        "3": 142
+      },
+      "num_samples": 477
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "split_mode": "stratified_80_20_seed_42",
+  "pred_crops_dir": null,
+  "num_pred_crops_matched": 0,
+  "train_samples": 1912,
+  "val_samples": 477,
+  "weight_power": 0.5,
+  "epochs": 6,
+  "configs": {
+    "rgb_plus_gt_mask": {
+      "accuracy": 0.8930817610062893,
+      "macro_f1": 0.743113234743912,
+      "per_class_f1": [
+        0.2857142857142857,
+        0.9044585987261147,
+        0.8445945945945946,
+        0.9376854599406528
+      ],
+      "pred_counts": {
+        "0": 4,
+        "1": 157,
+        "2": 140,
+        "3": 176
+      },
+      "num_samples": 477
+    }
+  }
+}
