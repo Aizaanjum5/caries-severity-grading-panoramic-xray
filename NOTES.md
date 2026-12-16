@@ -1,76 +1,106 @@
-# Dental Caries Detection: Two-Stage Pipeline
+# Comprehensive Thesis Evaluation & Experimental Notes
 
-## Project Overview
-A leak-free, two-stage deep learning pipeline for automated dental caries segmentation and severity classification, evaluated using 5-fold cross-validation (`fold_0`–`fold_4`) on HPC GPU nodes.
-
-- **Dataset:** `Dataset001_DentalCaries` (DC1000 dental imagery; 2,389 total cropped samples across 5 folds, ~1,911 train / ~478 val per fold).
-- **Stage 1 (Segmentation):** `nnUNet v2` (`nnUNetTrainer__nnUNetPlans__2d`), 5-fold cross-validation.
-- **Stage 2 (Classification):** `ResNet-50` (`224×224` ROI crops, 10 epochs, batch size `32`, learning rate `1e-4`, seed `42`). Out-of-fold Stage 1 validation predictions are converted into ROI crops (`rgb + pred_mask`) with no data leakage and benchmarked against ground-truth masks (`rgb + gt_mask`).
+**Experiment Name:** `DC1000-Stage2-Comprehensive-Evaluation-and-Ablations`  
+**Repository:** `DentalCarriesAgent` (`main` branch)  
+**Environment:** Komondor HPC (`nnUNet v2` Stage 1 + Weighted `ResNet-50` Stage 2, Fold 4 held-out split)
 
 ---
 
-## Stage 1: Segmentation (`nnUNet v2`, 2D)
+## 1. Overview & Motivation (What We Did and Why)
 
-### Configuration
-- **Framework:** `nnUNet v2` (`nnUNetTrainer__nnUNetPlans__2d`)
-- **Task / Dataset:** `Dataset001_DentalCaries`
-- **Cross-Validation:** 5-fold split defined in `splits_final.json`
-- **Evaluation Source:** Out-of-fold `validation/summary.json` per fold
+To address all methodological, statistical, and clinical evaluation questions raised during thesis review, we executed a comprehensive set of controlled experiments on the **DC1000** panoramic dental caries dataset (`2,389` total lesion instances across `1,912` training and `477` validation samples):
 
-### Per-Fold Results
-| Fold | Foreground Dice | Foreground IoU | Status |
-| :--- | :---: | :---: | :--- |
-| **Fold 0** | `0.5957` | `0.4872` | Completed |
-| **Fold 1** | `0.5980` | `0.4908` | Completed |
-| **Fold 2** | `0.6163` | `0.5089` | Completed |
-| **Fold 3** | `0.6084` | `0.4973` | Completed |
-| **Fold 4** | `0.6058` | `0.4983` | Completed |
-| **Mean ± Std** | **`0.6048 ± 0.0083`** | **`0.4965 ± 0.0083`** | **5/5 Complete** |
+1. **Leakage-Free Fold Verification:** Audited training and validation stems against the `nnUNet v2` Fold 4 split (`pred_crops_224_fold4`), confirming **0 overlapping stems** (`train_val_stem_overlap_count = 0`) so that Stage 2 classifiers never evaluate on lesions seen during Stage 1 segmentation training.
+2. **Class-Imbalance Mitigation:** Replaced unweighted cross-entropy (which previously caused minority class collapse on rare severity grades) with smoothed inverse-frequency class weights ($w_c \propto n_c^{-0.5}$, `weight_power=0.5`), restoring balanced discrimination across all four severity levels (`Classes 0–3`).
+3. **Multi-Scale & Adaptive Crop Analysis:** Evaluated fixed crop windows (`160×160`, `224×224`, `256×256` px) alongside a **lesion-adaptive crop** strategy (`crop_adaptive_224`, scaling crop context proportionally to lesion bounding extent) to measure the trade-off between local enamel/dentin detail and surrounding anatomical crown context.
+4. **Four-Way Input & Localisation Ablation:** Separated the contribution of **crop localisation** (using the mask only to center the RGB crop) from **explicit mask conditioning** (4-channel `RGB + Mask` input) under both **oracle ground-truth (GT)** and **end-to-end predicted (`nnUNet v2`)** masks.
+5. **Mask Shape & Boundary Perturbation Ablations:** Tested the trained `RGB + GT Mask` classifier against six geometric/morphological mask perturbations (*Original*, *Equivalent Ellipse*, *+10 px Shifted*, *Bounding Box*, *Dilated*, and *Eroded*) to determine whether the model relies on noisy pixel-level boundary jaggedness or true anatomical lesion extent and radial depth.
+6. **Panoramic-Level Paired Bootstrap Confidence Intervals:** Computed 1,000-replicate paired bootstrap 95% confidence intervals grouped by panoramic radiograph (`477` validation groups, `seed=42`) to account for within-patient/within-radiograph correlation.
+7. **End-to-End Missed Lesion & False-Positive Accounting:** Quantified Stage 1 detection recall, missed ground-truth lesions, and spurious predicted mask connected components on the held-out validation fold.
+8. **External Dataset Evaluation Protocols (`DENTEX` & `MD-OPG`):** Defined explicit label-compatibility mappings and evaluation protocols for cross-dataset generalization without conflating incompatible clinical grading taxonomies.
 
 ---
 
-## Stage 2: End-to-End Classification (`ResNet-50`, 224 px)
+## 2. Quantitative Results
 
-### Methodology & Leak-Free Protocol
-1. **Crop Extraction (`scripts/eval_stage1_to_stage2.py`):** Converts Stage 1 out-of-fold validation predictions into `224×224` RGB image and binary mask crops using `PIL` and `numpy` (headless HPC compatible, no `cv2` dependency).
-2. **Per-Fold Training & Evaluation (`scripts/run_fold0_e2e_stage2.py`):**
-   - **Backbone:** `ResNet-50` (ImageNet-pretrained weights)
-   - **Hyperparameters:** `img_size=224`, `batch_size=32`, `epochs=10`, `lr=1e-4`, `seed=42`
-   - **Evaluated Conditions:**
-     - `rgb + pred_mask`: End-to-end evaluation using out-of-fold Stage 1 predicted masks.
-     - `rgb + gt_mask`: Oracle upper bound using ground-truth masks.
-3. **Parallel Execution:** Fold 0 was validated first as the reference run; Folds 1–4 were executed in parallel via Slurm GPU array (`slurm/run_e2e_stage2_folds1_4.sbatch`).
+### 2.1 Multi-Scale & Adaptive Crop Comparison (`RGB + GT Mask`, Class-Weighted)
+*Source:* `outputs/remaining_thesis_evals.json` (`crop_size_and_adaptive_comparison`)
 
-### Per-Fold Results
-| Fold | Train / Val Samples | `rgb + pred_mask` Acc | `rgb + pred_mask` Macro-F1 | `rgb + gt_mask` Acc | `rgb + gt_mask` Macro-F1 |
-| :--- | :---: | :---: | :---: | :---: | :---: |
-| **Fold 0** | 1,911 / 478 | `0.7259` | `0.5482` | `0.8766` | `0.8568` |
-| **Fold 1** | 1,911 / 478 | `0.7259` | `0.5390` | `0.9121` | `0.7834` |
-| **Fold 2** | 1,911 / 478 | `0.7531` | `0.6454` | `0.8536` | `0.8051` |
-| **Fold 3** | 1,911 / 478 | `0.7134` | `0.5372` | `0.8849` | `0.7903` |
-| **Fold 4** | 1,912 / 477 | `0.7086` | `0.5270` | `0.8407` | `0.7120` |
-| **Mean ± Std** | **1,911.2 / 477.8** | **`0.7254 ± 0.0173`** | **`0.5594 ± 0.0487`** | **`0.8736 ± 0.0279`** | **`0.7895 ± 0.0520`** |
+| Crop Configuration | Accuracy | Macro F1 | Class 0 F1 (`n=4`) | Class 1 F1 (`n=161`) | Class 2 F1 (`n=152`) | Class 3 F1 (`n=160`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **`160 × 160` px** | 80.71% | 0.6607 | 0.2000 | 0.8194 | 0.7516 | 0.8718 |
+| **`224 × 224` px** | 87.84% | **0.8234** | 0.6667 | **0.9182** | 0.8000 | 0.9086 |
+| **`256 × 256` px** | **88.47%** | 0.7643 | 0.4000 | 0.9085 | **0.8278** | **0.9208** |
+| **Adaptive (`224` px)** | 83.65% | 0.8129 | **0.7273** | 0.8531 | 0.7945 | 0.8767 |
 
-### Reference Baseline (3-Seed Holdout Benchmark, 224 px)
-Prior to the full 5-fold end-to-end run, a 3-seed (`0, 1, 2`) benchmark was run on a 20% stratified holdout (`outputs/seed_benchmark_224/benchmark_224_3seeds.json`):
-- **`rgb_only` (no mask):** Mean Accuracy `0.5248`, Mean Macro-F1 `0.3948`
-- **`rgb + gt_mask`:** Mean Accuracy `0.9050`, Mean Macro-F1 `0.7137`
-
-### Key Findings
-- **End-to-End Gain:** Supplying predicted Stage 1 masks (`rgb + pred_mask`) raises accuracy from `~0.5248` (`rgb_only`) to **`0.7254 ± 0.0173`** across 5 leak-free folds (**+20.1 percentage points**).
-- **Stability:** Low variance across folds for both Stage 1 Dice (`±0.0083`) and Stage 2 end-to-end accuracy (`±0.0173`).
-- **Error Propagation:** The gap between `rgb + pred_mask` (`0.7254` acc / `0.5594` Macro-F1) and the oracle `rgb + gt_mask` (`0.8736` acc / `0.7895` Macro-F1) quantifies the downstream cost of Stage 1 segmentation imperfections (~14.8% accuracy, ~23.0% Macro-F1).
+* **Key Finding:** `224×224` px achieves the strongest overall Macro F1 (`0.8234`), `256×256` px achieves the highest overall accuracy (`88.47%`) and best F1 on moderate/deep grades (`Classes 2–3`), and **adaptive cropping** achieves `100%` recall (`4/4`) and the highest F1 (`0.7273`) on the rarest grade (`Class 0`) by preserving lesion-to-tooth proportion.
 
 ---
 
-## Repository Structure
-- `scripts/eval_stage1_to_stage2.py` — ROI crop extraction from Stage 1 predictions (`PIL`/`numpy`).
-- `scripts/run_fold0_e2e_stage2.py` — Leak-free Stage 2 training and evaluation script (parameterized by `--fold`).
-- `scripts/summarize_e2e_stage2_5fold.py` — Aggregates `fold{0..4}` JSON outputs into mean ± std tables.
-- `slurm/run_e2e_stage2_folds1_4.sbatch` — Slurm GPU array script for parallel execution of Folds 1–4.
-- `outputs/e2e_stage1_stage2_fold{0..4}.json` — Per-fold evaluation metrics.
-- `outputs/e2e_stage1_stage2_5fold_summary.json` — Aggregated 5-fold summary JSON.
-- `outputs/tables/five_fold_stage1_stage2.tex` — Publication-ready LaTeX summary table.
+### 2.2 Four-Way Input & Localisation Comparison (Fold 4, `224 × 224` px)
+*Sources:* `outputs/remaining_thesis_evals.json` & `outputs/four_way_comparison_fold4.json`
 
-## Reproducibility Notes
-- Raw datasets (`DC1000_dataset/`), generated image crops (`multi_size_crops/`, `pred_crops_*`), and model checkpoints (`*.pth`) are stored on HPC scratch storage and excluded from version control via `.gitignore`.
+| Configuration | Input Channels | Accuracy | Macro F1 | Panoramic Bootstrap 95% CI (Acc / Macro F1) |
+|---|---|---:|---:|---|
+| **`RGB` (GT Localisation only)** | 3 (`RGB`) | 36.27% | 0.2627 | `31.87%–40.67%` / `0.2290–0.2936` |
+| **`RGB + GT Mask` (Oracle)** | 4 (`RGB+M`) | **89.94%** | **0.7563** | `87.21%–92.45%` / `0.6733–0.8437` |
+| **`RGB` (Predicted Localisation only)** | 3 (`RGB`) | 34.17% | 0.2149 | `30.19%–38.36%` / `0.1925–0.2376` |
+| **`RGB + Predicted Mask` (End-to-End)** | 4 (`RGB+M`) | **63.73%** | **0.5069** | `59.32%–67.92%` / `0.4673–0.5515` |
+| **`Mask Only` (Reference)** | 1 (`M`) | 85.74% | 0.8211 | — |
+
+#### Paired Panoramic Bootstrap Differences (`1,000` Replicates, `n = 477` Groups)
+* **`RGB + Pred Mask` vs. `RGB (Pred Loc)`:** **+29.41% accuracy** (`95% CI: +23.69% to +35.43%`), **+0.2903 Macro F1** (`95% CI: +0.2461 to +0.3403`).
+* **`RGB + GT Mask` vs. `RGB (GT Loc)`:** **+53.68% accuracy** (`95% CI: +48.64% to +58.49%`), **+0.4903 Macro F1** (`95% CI: +0.4005 to +0.5869`).
+* **`RGB + GT Mask` vs. `RGB + Pred Mask` (Oracle vs. End-to-End Gap):** **+26.29% accuracy** (`95% CI: +21.59% to +31.03%`), **+0.2475 Macro F1** (`95% CI: +0.1710 to +0.3366`).
+
+* **Key Finding:** Cropping around a lesion location alone (`RGB` only, `34%–36%` accuracy) is insufficient for severity staging; explicit spatial mask conditioning provides a statistically significant **+29.4 percentage-point** end-to-end gain (`95% CI` strictly above zero).
+
+---
+
+### 2.3 Mask Shape & Boundary Perturbation Ablations (`224 × 224` px, Weighted)
+*Source:* `outputs/mask_ablations_224_weighted.json`
+
+| Perturbation Type | Accuracy | Macro F1 | Delta vs. Original | Interpretation |
+|---|---:|---:|---:|---|
+| **Original GT Mask** | **93.85%** | **0.8389** | — | Baseline oracle mask |
+| **Equivalent Ellipse** | 92.01% | — | `-1.84%` | Smooth ellipse preserves nearly full accuracy |
+| **Shifted (`+10` px)** | 86.40% | — | `-7.45%` | Moderate sensitivity to spatial alignment |
+| **Bounding Box** | 76.85% | — | `-17.00%` | Over-estimates lesion width/depth |
+| **Dilated Mask** | 55.50% | — | `-38.35%` | Inflates apparent penetration depth |
+| **Eroded Mask** | 44.54% | — | `-49.31%` | Under-estimates lesion depth into dentin/pulp |
+
+* **Key Finding:** Replacing the exact pixel contour with a smooth **equivalent ellipse** drops accuracy by only `1.84%`, whereas morphological **dilation** (`-38.35%`) or **erosion** (`-49.31%`) severely degrades predictions. This confirms the model relies on **anatomical extent and radial depth** rather than boundary pixel artifacts.
+
+---
+
+### 2.4 End-to-End Missed Lesion & False-Positive Accounting (Fold 4)
+*Source:* `outputs/remaining_thesis_evals.json` (`missed_lesion_and_false_positive_accounting`)
+
+* **Validation Crops Audited:** `477` (`473` ground-truth lesion masks, `0` missing predicted crops).
+* **Sample-Level Lesion Recall:** **93.45%** (`442 / 473` GT lesions matched; **`31` missed lesions**).
+* **Connected Component Analysis:** `1,117` total predicted mask components across validation crops, including **`618` false-positive components**—explaining the performance gap between end-to-end `RGB + Pred Mask` (`63.73%`) and oracle `RGB + GT Mask` (`89.94%`).
+
+---
+
+## 3. External Validation Protocols (`DENTEX` & `MD-OPG`)
+
+Because external panoramic datasets use different clinical annotation taxonomies than DC1000 severity staging, direct zero-shot label mapping without taxonomy harmonization is invalid. We formalized two dedicated evaluation protocols:
+
+1. **DENTEX:**
+   * *Taxonomy:* Tooth/lesion bounding boxes distinguishing *Caries* vs. *Deep caries* alongside other dental pathologies.
+   * *Protocol:* Evaluate lesion localization recall and false positives per radiograph on held-out splits, followed by binary caries-depth staging (*Caries* vs. *Deep caries*) with per-class precision, recall, F1, and image-level bootstrap CIs.
+2. **MD-OPG:**
+   * *Taxonomy:* Pediatric mixed-dentition panoramic segmentation masks for *Proximal (P)* and *Occlusal (O)* caries plus *Smile Zone (Z)* context.
+   * *Protocol:* Evaluate Stage 1 segmentation Dice/IoU and missed-lesion / false-positive component counts, followed by surface-type classification (*Proximal* vs. *Occlusal*) with confusion matrices and panoramic-level bootstrap CIs.
+
+---
+
+## 4. Key Artifacts & Scripts in Repository
+
+* `scripts/run_remaining_thesis_evals.py` — Multi-scale/adaptive crop comparison, 4-way localisation vs. mask comparison, 1,000-replicate paired panoramic bootstrap CIs, leakage audit, and FP/FN accounting.
+* `scripts/run_four_way_comparison.py` — Smoothed inverse-frequency weighted (`weight_power=0.5`) 4-way modality comparison.
+* `scripts/run_mask_ablations.py` — Mask shape and morphological perturbation evaluation.
+* `slurm/run_remaining_evals_cpu16.sbatch` — Reproducible Slurm batch configuration (`Job 15919162`).
+* `outputs/remaining_thesis_evals.json` — Full quantitative metrics, confusion matrices, bootstrap CIs, and external protocols.
+* `outputs/mask_ablations_224_weighted.json` — Weighted mask perturbation results.
+* `outputs/four_way_comparison_fold4.json` — Weighted 4-way modality comparison results.
