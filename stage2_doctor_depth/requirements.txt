@@ -1,0 +1,8 @@
+# Versions printed by the Kaggle run (Python 3.13, GPU: Tesla T4)
+torch==2.11.0
+torchvision==0.26.0
+segmentation_models_pytorch==0.6.0
+numpy==2.1.3
+pandas==2.3.3
+scikit-learn==1.6.1
+opencv-python-headless==4.14.0.94

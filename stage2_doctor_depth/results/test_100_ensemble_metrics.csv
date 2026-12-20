@@ -1,0 +1,2 @@
+n_test,ensemble_folds,test_macro_dice_pooled,dice_0_superficial,dice_1_medium,dice_2_deep,per_image_dice_0,per_image_dice_1,per_image_dice_2
+100,5,0.6959097679284553,0.6405561878415489,0.5234187509619553,0.9237543649818613,0.6237387521185073,0.5181627610596662,0.894226322987128

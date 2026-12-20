@@ -1,4 +1,4 @@
-# Caries Severity Grading on Panoramic Dental X-Rays (DC1000)
+﻿# Caries Severity Grading on Panoramic Dental X-Rays (DC1000)
 
 Code, experimental logs and evaluation pipelines for automated dental caries analysis on panoramic radiographs. Thesis project, University of Debrecen, Faculty of Informatics (supervisor: Dr. Balázs Harangi).
 
@@ -95,14 +95,14 @@ This measures how well predicted masks reproduce the **area bins**. It does not 
 * The paired bootstrap groups by case ID; because IDs are per slice, 477 groups = 477 crops, so the intervals are effectively ordinary bootstrap intervals over crops.
 * Class 0 has only `n = 4` validation samples, so macro-F1 and "best crop size" conclusions are dominated by 4 samples.
 * The mask-perturbation ablation (`outputs/mask_ablations_224_weighted.json`) was computed on all 2,389 samples, including training samples.
-* The same configuration appears with different numbers in different files because they are different runs (see `results/exp_crop_mask_ablation.md`).
+* The same configuration appears with different numbers in different files because they are different runs (see `ablation_area_tiers_NOT_doctor/results/exp_crop_mask_ablation.md`).
 * External datasets (DENTEX, MD-OPG) were **not** evaluated; only evaluation protocols are written down.
 
 ---
 
 ## Repository structure & scripts
 
-* **`stage2-mask-ablations-and-crops.py`**: extracts multi-scale image and mask crops from the panoramic radiographs.
+* **`ablation_area_tiers_NOT_doctor/stage2-mask-ablations-and-crops.py`**: extracts multi-scale image and mask crops from the panoramic radiographs.
 * **`scripts/generate_labels.py`**: computes lesion pixel areas and assigns **lesion-size bins** (`multi_size_crops/dataset_annotations.csv`). These are not clinical depth labels.
 * **`scripts/train_multiscale.py`**, **`scripts/evaluate_multiscale.py`**: 4-channel ResNet50 training and evaluation at a chosen crop size.
 * **`scripts/benchmark_224_3seeds.py`**: 3-seed comparison of image-only vs image + mask (size bins).
@@ -130,3 +130,22 @@ This measures how well predicted masks reproduce the **area bins**. It does not 
 1. **Doctor-labelled end-to-end comparison.** Train `nnU-Net` on the large training folder and evaluate on the 100 depth-labelled test panoramas. Compare Stage 2 depth classification with **no outline**, **`nnU-Net` outline** and **doctor outline**. Confirm that none of the test panoramas appear in `nnU-Net` training slices.
 2. **Report Stage 1 itself:** Dice / IoU, lesion recall and false-positive components per panorama, with splits by panorama.
 3. **External validation** on DENTEX and MD-OPG (taxonomies must be harmonised first).
+
+
+---
+
+## Part C: whole-panorama depth model (doctor labels)
+
+See `stage2_doctor_depth/` (code: `stage2_depth_clean_rerun.ipynb`, results: `stage2_doctor_depth/RESULTS.md`).
+
+A ResNet34 U-Net predicts the doctor-labelled depth (superficial / medium / deep) per pixel on whole panoramas (512x1024), trained with 5-fold panorama-grouped cross-validation on 493 panoramas and evaluated as a 5-model ensemble on the 100 held-out test panoramas.
+
+| Evaluation | Lesions | Lesion-level macro-F1 (95% CI) |
+| :--- | :---: | :---: |
+| Out-of-fold CV (493 train panoramas) | 3,836 | 0.671 (0.654-0.687) |
+| Held-out test (100 panoramas, ensemble) | 623 | 0.720 (0.684-0.756) |
+
+* Background pixels are ignored in training and scoring, so this measures depth classification **given doctor-provided lesion locations**. Detection (nnU-Net, missed lesions, false positives) is evaluated separately and is still in progress.
+* These numbers are **not comparable** to the Part A crop-level macro-F1 (0.717 / 0.793): the lesion definition, model and metric differ.
+* The first Kaggle run is archived in `stage2_doctor_depth/archive_run1_superseded/` and should not be cited.
+* Model checkpoints are not included in this repository yet.
