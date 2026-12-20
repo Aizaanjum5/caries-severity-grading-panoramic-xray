@@ -54,3 +54,4 @@ Confusion matrix (rows = doctor, columns = model):
   unchanged between the two runs.
 - Not comparable to the Part A crop-level macro-F1 (0.717 / 0.793): different
   lesion definition, model and metric.
+- Data note: stage2_manifest.csv lists image/mask paths and pixel counts; the DC1000 images and masks themselves are not in this repository.
