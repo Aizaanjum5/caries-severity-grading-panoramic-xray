@@ -148,4 +148,4 @@ A ResNet34 U-Net predicts the doctor-labelled depth (superficial / medium / deep
 * Background pixels are ignored in training and scoring, so this measures depth classification **given doctor-provided lesion locations**. Detection (nnU-Net, missed lesions, false positives) is evaluated separately and is still in progress.
 * These numbers are **not comparable** to the Part A crop-level macro-F1 (0.717 / 0.793): the lesion definition, model and metric differ.
 * The first Kaggle run is archived in `stage2_doctor_depth/archive_run1_superseded/` and should not be cited.
-* Model checkpoints are not included in this repository yet.
+* Model checkpoints (5 folds, ResNet34 U-Net): https://www.kaggle.com/datasets/aizaaanjum/dc1000-stage2-depth-resnet34-checkpoints (uploaded as a zip archive).
